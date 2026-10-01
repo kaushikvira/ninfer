@@ -3,22 +3,27 @@
 #include "core/device.h"
 #include "ops/common/host/launch.h"
 #include "ops/softmax_attention/kernels/causal/nvfp4/tiled_mma.cuh"
+#include "ops/softmax_attention/kernels/causal/operands.h"
+#include "ops/softmax_attention/kernels/causal/partition.h"
 #include <stdexcept>
 
 namespace ninfer::ops::detail {
 template <class G, class S>
 void launch_nvfp4_kv_tiled_mma(const CausalAttentionOperands& p, Nvfp4KvReadView cache,
+                               CausalKvPartition partition, CausalPartialView partial,
                                cudaStream_t stream) {
     validate_quantized_causal_operands<G>(p, cache);
-    if (p.batch != 1)
-        throw std::invalid_argument("NVFP4 tiled attention requires a complete single query row");
+    if (p.batch != 1 || partition.target < 1 || partition.target > CausalKvPartition::kMaxSplits ||
+        partition.capacity != partition.active(p.visible_capacity) || !partial.acc ||
+        !partial.maximum || !partial.sum)
+        throw std::invalid_argument("NVFP4 tiled attention: invalid batch or partial storage");
     const auto invoke = [&]<class Metadata>(Metadata metadata) {
         constexpr auto kernel = nvfp4_kv_tiled_mma_kernel<G, S, Metadata>;
         const int shared      = common::prepare_shared<S::kSharedBytes, kernel, true>();
-        const dim3 grid(common::div_up(p.width, S::kQueryRows), G::QHeads);
+        const dim3 grid(common::div_up(p.width, S::kQueryRows), G::QHeads, partition.capacity);
         kernel<<<grid, S::kThreads, shared, stream>>>(
             p.q, cache.keys, cache.values, cache.key_scales, cache.value_scales, metadata,
-            p.positions, p.scale, p.out, p.width);
+            p.positions, p.scale, p.width, partition, partial);
         CUDA_CHECK(cudaGetLastError());
     };
     if (!cache.table_rows)
@@ -28,7 +33,8 @@ void launch_nvfp4_kv_tiled_mma(const CausalAttentionOperands& p, Nvfp4KvReadView
                                        cache.table_stride});
     else
         invoke(
-            kv::BatchMetadata<false>{cache.tables, nullptr, cache.table_rows, cache.table_stride});
+            kv::BatchMetadata<false>{cache.tables, nullptr, cache.table_rows,
+                                     cache.table_stride});
 }
 
 } // namespace ninfer::ops::detail
