@@ -47,8 +47,8 @@ RUN apt-get update \
         libavformat60 \
         libavutil58 \
         libcurl4t64 \
-        libhwloc15 \
-        liburing2 \
+        libhwloc15 
+        curl 
         curl \
         libswscale7 \
     && rm -rf /var/lib/apt/lists/*
