@@ -19,7 +19,8 @@ using Handle = ninfer::models::qwen3_5::CheckpointHandle;
 // exposes what the template needs (valid_checkpoint + checkpoint().frontier), so the test
 // runs on the CPU with synthetic checkpoints and no live ProgramImpl / CUDA device.
 struct SynthState {
-    std::uint32_t frontier;
+    std::uint32_t frontier_ = 0;
+    std::uint32_t frontier() const { return frontier_; }
 };
 
 struct SynthView {
@@ -45,7 +46,7 @@ double measure_call_ms(std::size_t n, int iters) {
     std::vector<Handle> pool(2 * n);
     for (std::size_t i = 0; i < pool.size(); ++i) {
         pool[i] = Handle{sentinel, static_cast<std::uint32_t>(i), 0};
-        view.states[i].frontier = static_cast<std::uint32_t>(2 * n - i); // index 0 deepest
+        view.states[i].frontier_ = static_cast<std::uint32_t>(2 * n - i); // index 0 deepest
     }
     const std::span removed{pool.begin(), n};
     const std::span surviving{pool.begin() + n, n};
