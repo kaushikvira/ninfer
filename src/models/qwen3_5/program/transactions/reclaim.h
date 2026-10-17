@@ -44,7 +44,7 @@ recovery_loss(const View& view, std::span<const CheckpointHandle> removed,
         }
     }
     std::sort(ordered.begin(), ordered.end(), [&](auto left, auto right) {
-        const auto l = view.checkpoint(left).frontier, r = view.checkpoint(right).frontier;
+        const auto l = view.checkpoint(left).frontier(), r = view.checkpoint(right).frontier();
         return l != r ? l > r : left.index < right.index;
     });
 
@@ -62,11 +62,11 @@ recovery_loss(const View& view, std::span<const CheckpointHandle> removed,
                 continue;
             }
             const auto& candidate = view.checkpoint(retained);
-            if (candidate.frontier > fallback && prefix(retained, handle)) {
-                fallback = candidate.frontier;
+            if (candidate.frontier() > fallback && prefix(retained, handle)) {
+                fallback = candidate.frontier();
             }
         }
-        const auto lost    = record.frontier - fallback;
+        const auto lost    = record.frontier() - fallback;
         const auto lineage = std::find_if(lineages.begin(), lineages.end(), [&](const auto& item) {
             return prefix(handle, item.deepest);
         });
