@@ -52,9 +52,6 @@ constexpr int kVideoMaxFrames   = 768;
 // validate_pixel_pipeline() pins patch_size to 16 and merge_size to 2, so one Vision token
 // always covers a 32x32 pixel square.
 constexpr std::uint64_t kPixelsPerVisionToken = (16ULL * 2ULL) * (16ULL * 2ULL);
-// validate_pixel_pipeline() pins patch_size to 16 and merge_size to 2, so one Vision token
-// always covers a 32x32 pixel square.
-constexpr std::uint64_t kPixelsPerVisionToken = (16ULL * 2ULL) * (16ULL * 2ULL);
 
 Json parse_resource_json(std::string_view bytes, std::string_view name) {
     try {
